@@ -95,13 +95,13 @@ def executar_demo() -> None:
     )
 
     print("\n--- Simulação de Incidente na Vida Real ---")
-    print("Bloqueando a via 'Sudoeste <-> UnB Darcy' (acidente/obra)...")
-    grafo.definir_bloqueio_via("Sudoeste", "UnB Darcy", True)
+    print("Bloqueando a via 'Asa Sul <-> Rodoviária' (obra/acidente)...")
+    grafo.definir_bloqueio_via("Asa Sul", "Rodoviária", True)
     res_desvio = dijkstra(grafo, origem, destino, criterio="distancia")
     _imprimir_resultado_caminho(
         f"Dijkstra após bloqueio: {origem} -> {destino}", res_desvio
     )
-    grafo.definir_bloqueio_via("Sudoeste", "UnB Darcy", False)
+    grafo.definir_bloqueio_via("Asa Sul", "Rodoviária", False)
 
     comps = componentes_conexos(grafo)
     print(f"\n--- Conectividade da Rede (DFS / Componentes Conexos) ---")
