@@ -4,6 +4,12 @@ Aplicação prática e simples usando **Grafos** para simular uma **rede de entr
 
 O projeto não utiliza bibliotecas externas: toda a estrutura do grafo, os algoritmos clássicos, a interface de terminal (CLI) e o visualizador web foram implementados apenas com a biblioteca padrão do Python 3.
 
+## Autor
+
+| Nome | Matrícula |
+| :--- | :--- |
+| Danilo Sarmento Barros | 222008468 |
+
 ---
 
 ## Problema da Vida Real Modelado
