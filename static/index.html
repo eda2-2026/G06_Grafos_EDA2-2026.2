@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RotaGrafos — Visualizador EDA2</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --success: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: #0b1220;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.2rem;
+    }
+    header p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 16px;
+      padding: 16px 24px 24px;
+      flex: 1;
+    }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    select, button {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button.primary {
+      background: #0284c7;
+      border-color: #0ea5e9;
+    }
+    button.primary:hover { background: #0369a1; }
+    button.secondary:hover { background: #334155; }
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .canvas-card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    svg {
+      width: 100%;
+      height: 520px;
+      background: radial-gradient(circle at center, #162238 0%, #0b1220 100%);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .edge-line {
+      stroke: #475569;
+      stroke-width: 2.5;
+      cursor: pointer;
+      transition: stroke 0.15s, stroke-width 0.15s;
+    }
+    .edge-line:hover {
+      stroke: #94a3b8;
+      stroke-width: 4;
+    }
+    .edge-line.blocked {
+      stroke: var(--danger);
+      stroke-dasharray: 6 5;
+      stroke-width: 2.5;
+      opacity: 0.7;
+    }
+    .edge-line.highlight {
+      stroke: var(--success);
+      stroke-width: 5.5;
+    }
+    .edge-line.mst {
+      stroke: var(--warn);
+      stroke-width: 5;
+    }
+    .edge-label {
+      fill: #cbd5e1;
+      font-size: 11px;
+      text-anchor: middle;
+      pointer-events: none;
+      paint-order: stroke;
+      stroke: #0b1220;
+      stroke-width: 4px;
+    }
+    .node-circle {
+      fill: #1e293b;
+      stroke: var(--accent);
+      stroke-width: 2.5;
+      cursor: pointer;
+    }
+    .node-circle.origin {
+      fill: #0284c7;
+      stroke: #bae6fd;
+      stroke-width: 3.5;
+    }
+    .node-circle.dest {
+      fill: #15803d;
+      stroke: #bbf7d0;
+      stroke-width: 3.5;
+    }
+    .node-circle.visited {
+      stroke: var(--warn);
+      stroke-width: 3.5;
+    }
+    .node-label {
+      fill: #f8fafc;
+      font-size: 12px;
+      font-weight: 600;
+      text-anchor: middle;
+      pointer-events: none;
+      paint-order: stroke;
+      stroke: #0b1220;
+      stroke-width: 4px;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+    .result-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>RotaGrafos — Simulador Urbano (EDA2)</h1>
+      <p>Clique em qualquer linha do mapa para simular bloqueio/desbloqueio de via.</p>
+    </div>
+    <span class="pill" id="status-rede">Carregando rede...</span>
+  </header>
+
+  <main class="layout">
+    <section class="card controls">
+      <div>
+        <label for="origem">Origem</label>
+        <select id="origem"></select>
+      </div>
+      <div>
+        <label for="destino">Destino</label>
+        <select id="destino"></select>
+      </div>
+      <div>
+        <label for="criterio">Critério de peso (Dijkstra / Kruskal)</label>
+        <select id="criterio">
+          <option value="distancia">Menor distância (km)</option>
+          <option value="tempo">Menor tempo (min)</option>
+        </select>
+      </div>
+
+      <button class="primary" onclick="rodarDijkstra()">Calcular Menor Rota (Dijkstra)</button>
+      <div class="btn-grid">
+        <button class="secondary" onclick="rodarBFS()">Menos Paradas (BFS)</button>
+        <button class="secondary" onclick="rodarDFS()">Alcance (DFS)</button>
+        <button class="secondary" onclick="rodarKruskal()">Malha Mínima (Kruskal)</button>
+        <button class="secondary" onclick="resetarRede()">Resetar Vias</button>
+      </div>
+
+      <div class="result-box" id="resultado">
+        Selecione um algoritmo acima para visualizar o resultado no grafo.
+      </div>
+    </section>
+
+    <section class="card canvas-card">
+      <svg id="mapa" viewBox="0 0 880 520" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="legend">
+        <span><span class="dot" style="background:#0284c7"></span>Origem</span>
+        <span><span class="dot" style="background:#15803d"></span>Destino</span>
+        <span><span class="dot" style="background:#22c55e"></span>Rota (Dijkstra / BFS)</span>
+        <span><span class="dot" style="background:#f59e0b"></span>MST (Kruskal) / Visitados (DFS)</span>
+        <span><span class="dot" style="background:#ef4444"></span>Via bloqueada (clique para alternar)</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let grafoAtual = { vertices: [], arestas: [] };
+    let componentesAtuais = [];
+    let arestasDestaque = new Set();
+    let modoDestaque = "caminho";
+    let nosVisitados = new Set();
+
+    const elOrigem = document.getElementById("origem");
+    const elDestino = document.getElementById("destino");
+    const elCriterio = document.getElementById("criterio");
+    const elResultado = document.getElementById("resultado");
+    const elStatus = document.getElementById("status-rede");
+    const svg = document.getElementById("mapa");
+
+    function chaveAresta(u, v) {
+      return u < v ? `${u}::${v}` : `${v}::${u}`;
+    }
+
+    async function carregarGrafo(preservarSelecao = false) {
+      const resp = await fetch("/api/grafo");
+      const data = await resp.json();
+      grafoAtual = data.grafo;
+      componentesAtuais = data.componentes;
+
+      if (!preservarSelecao || elOrigem.options.length === 0) {
+        const nomes = grafoAtual.vertices.map((v) => v.nome);
+        elOrigem.innerHTML = nomes.map((n) => `<option value="${n}">${n}</option>`).join("");
+        elDestino.innerHTML = nomes.map((n) => `<option value="${n}">${n}</option>`).join("");
+        if (nomes.includes("UnB FGA (Gama)")) elOrigem.value = "UnB FGA (Gama)";
+        if (nomes.includes("UnB Darcy")) elDestino.value = "UnB Darcy";
+      }
+
+      atualizarStatus();
+      desenharGrafo();
+    }
+
+    function atualizarStatus() {
+      const ativas = grafoAtual.arestas.filter((a) => a.ativa).length;
+      const total = grafoAtual.arestas.length;
+      const comps = componentesAtuais.length;
+      elStatus.textContent =
+        `${grafoAtual.vertices.length} locais | ${ativas}/${total} vias ativas | ${comps} componente(s) conexo(s)`;
+    }
+
+    function desenharGrafo() {
+      svg.innerHTML = "";
+      const mapaV = Object.fromEntries(grafoAtual.vertices.map((v) => [v.nome, v]));
+      const origemSel = elOrigem.value;
+      const destinoSel = elDestino.value;
+
+      for (const a of grafoAtual.arestas) {
+        const v1 = mapaV[a.origem];
+        const v2 = mapaV[a.destino];
+        const k = chaveAresta(a.origem, a.destino);
+
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", v1.x);
+        line.setAttribute("y1", v1.y);
+        line.setAttribute("x2", v2.x);
+        line.setAttribute("y2", v2.y);
+
+        let cls = "edge-line";
+        if (!a.ativa) cls += " blocked";
+        else if (arestasDestaque.has(k)) cls += modoDestaque === "mst" ? " mst" : " highlight";
+        line.setAttribute("class", cls);
+        line.addEventListener("click", () => alternarBloqueio(a.origem, a.destino, a.ativa));
+        svg.appendChild(line);
+
+        const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        text.setAttribute("x", (v1.x + v2.x) / 2);
+        text.setAttribute("y", (v1.y + v2.y) / 2 - 4);
+        text.setAttribute("class", "edge-label");
+        text.textContent = `${a.distancia_km}km · ${a.tempo_min}m`;
+        svg.appendChild(text);
+      }
+
+      for (const v of grafoAtual.vertices) {
+        const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        circle.setAttribute("cx", v.x);
+        circle.setAttribute("cy", v.y);
+        circle.setAttribute("r", 14);
+
+        let cls = "node-circle";
+        if (v.nome === origemSel) cls += " origin";
+        else if (v.nome === destinoSel) cls += " dest";
+        else if (nosVisitados.has(v.nome)) cls += " visited";
+        circle.setAttribute("class", cls);
+        svg.appendChild(circle);
+
+        const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        label.setAttribute("x", v.x);
+        label.setAttribute("y", v.y - 20);
+        label.setAttribute("class", "node-label");
+        label.textContent = v.nome;
+        svg.appendChild(label);
+      }
+    }
+
+    async function alternarBloqueio(origem, destino, atualmenteAtiva) {
+      const resp = await fetch("/api/bloqueio", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ origem, destino, bloqueada: atualmenteAtiva }),
+      });
+      const data = await resp.json();
+      grafoAtual = data.grafo;
+      componentesAtuais = data.componentes;
+      arestasDestaque.clear();
+      nosVisitados.clear();
+      atualizarStatus();
+      desenharGrafo();
+      elResultado.innerHTML =
+        `Via <strong>${origem} ↔ ${destino}</strong> foi ` +
+        `<strong>${atualmenteAtiva ? "bloqueada" : "desbloqueada"}</strong>. Execute um algoritmo para recalcular.`;
+    }
+
+    async function rodarDijkstra() {
+      const resp = await fetch("/api/dijkstra", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          origem: elOrigem.value,
+          destino: elDestino.value,
+          criterio: elCriterio.value,
+        }),
+      });
+      const res = await resp.json();
+      aplicarResultadoCaminho(`Dijkstra (${elCriterio.value})`, res);
+    }
+
+    async function rodarBFS() {
+      const resp = await fetch("/api/bfs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          origem: elOrigem.value,
+          destino: elDestino.value,
+        }),
+      });
+      const res = await resp.json();
+      aplicarResultadoCaminho("BFS (Menor nº de paradas)", res);
+    }
+
+    function aplicarResultadoCaminho(titulo, res) {
+      arestasDestaque.clear();
+      nosVisitados.clear();
+      modoDestaque = "caminho";
+
+      if (!res.encontrado) {
+        desenharGrafo();
+        elResultado.innerHTML = `<strong>${titulo}</strong><br>Nenhum caminho disponível com as vias ativas.`;
+        return;
+      }
+
+      for (let i = 0; i < res.caminho.length - 1; i++) {
+        arestasDestaque.add(chaveAresta(res.caminho[i], res.caminho[i + 1]));
+      }
+      desenharGrafo();
+      elResultado.innerHTML = `
+        <strong>${titulo}</strong><br>
+        <b>Rota:</b> ${res.caminho.join(" → ")}<br>
+        <b>Paradas:</b> ${res.paradas} |
+        <b>Distância:</b> ${res.distancia_km} km |
+        <b>Tempo:</b> ${res.tempo_min} min
+      `;
+    }
+
+    async function rodarDFS() {
+      const resp = await fetch("/api/dfs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ origem: elOrigem.value }),
+      });
+      const res = await resp.json();
+      arestasDestaque.clear();
+      nosVisitados = new Set(res.ordem_visita);
+      componentesAtuais = res.componentes;
+      atualizarStatus();
+      desenharGrafo();
+      elResultado.innerHTML = `
+        <strong>DFS a partir de ${res.origem}</strong><br>
+        <b>Ordem visitada:</b> ${res.ordem_visita.join(" → ")}<br>
+        <b>Componentes conexos:</b> ${res.componentes.length}
+      `;
+    }
+
+    async function rodarKruskal() {
+      const resp = await fetch("/api/kruskal", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ criterio: elCriterio.value }),
+      });
+      const res = await resp.json();
+      arestasDestaque.clear();
+      nosVisitados.clear();
+      modoDestaque = "mst";
+      for (const a of res.arestas) {
+        arestasDestaque.add(chaveAresta(a.origem, a.destino));
+      }
+      desenharGrafo();
+      elResultado.innerHTML = `
+        <strong>Árvore Geradora Mínima (Kruskal - ${res.criterio})</strong><br>
+        <b>Conectada:</b> ${res.conexo ? "Sim" : "Não (floresta)"}<br>
+        <b>Arestas selecionadas:</b> ${res.arestas.length}<br>
+        <b>Total:</b> ${res.distancia_total_km} km | ${res.tempo_total_min} min
+      `;
+    }
+
+    async function resetarRede() {
+      const resp = await fetch("/api/resetar", { method: "POST" });
+      const data = await resp.json();
+      grafoAtual = data.grafo;
+      componentesAtuais = data.componentes;
+      arestasDestaque.clear();
+      nosVisitados.clear();
+      atualizarStatus();
+      desenharGrafo();
+      elResultado.innerHTML = "Todas as vias foram restauradas.";
+    }
+
+    elOrigem.addEventListener("change", desenharGrafo);
+    elDestino.addEventListener("change", desenharGrafo);
+    carregarGrafo();
+  </script>
+</body>
+</html>
