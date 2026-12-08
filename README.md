@@ -4,6 +4,8 @@ Aplicação prática e simples usando **Grafos** para simular uma **rede de entr
 
 O projeto não utiliza bibliotecas externas: toda a estrutura do grafo, os algoritmos clássicos, a interface de terminal (CLI) e o visualizador web foram implementados apenas com a biblioteca padrão do Python 3.
 
+> 🎥 **Vídeo de Apresentação / Explicação do Projeto:** [Assista no ScreenPal](https://go.screenpal.com/watch/cOljcYna3Ni)
+
 ## Autor
 
 | Nome | Matrícula |
